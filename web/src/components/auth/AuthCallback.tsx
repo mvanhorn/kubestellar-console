@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '../ui/Toast'
 import { safeGetItem, safeRemoveItem } from '../../lib/utils/localStorage'
 import { emitGitHubConnected } from '../../lib/analytics'
+import { captureClientCtxFromFragment } from '../../lib/clientCtx'
 
 /** Timeout (ms) for the /auth/refresh call that exchanges the HttpOnly cookie for a token. */
 const AUTH_REFRESH_TIMEOUT_MS = 5_000
@@ -38,6 +39,11 @@ export function AuthCallback() {
       navigate(getLoginWithError(error))
       return
     }
+
+    // Capture the one-shot credential passed via URL fragment by the
+    // OAuth callback, stash it (obfuscated) in session storage, then
+    // strip the fragment so it doesn't linger in history.
+    captureClientCtxFromFragment()
 
     // The backend sets the JWT in an HttpOnly cookie during the OAuth redirect.
     // We call POST /auth/refresh (which reads that cookie) to obtain the token
